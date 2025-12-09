@@ -1,0 +1,10 @@
+FROM mysql:8
+
+# Variables de entorno
+ENV MYSQL_DATABASE=citas_db
+ENV MYSQL_USER=user
+ENV MYSQL_PASSWORD=password
+ENV MYSQL_ROOT_PASSWORD=rootpassword
+
+# Copiar el script SQL al directorio donde MySQL lo ejecuta al iniciar
+COPY init.sql /docker-entrypoint-initdb.d/

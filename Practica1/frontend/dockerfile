@@ -1,0 +1,9 @@
+FROM nginx:alpine
+
+# Elimina el contenido por defecto
+RUN rm -rf /usr/share/nginx/html/*
+
+# Copia los archivos estáticos de tu proyecto al directorio de servicio de Nginx
+COPY index.html style.css /usr/share/nginx/html/
+
+EXPOSE 80

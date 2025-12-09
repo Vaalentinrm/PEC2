@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestor de Citas Médicas Profesional</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  
+<nav id="navbar">
+    <div class="nav-brand">
+      <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<path d="M464 256A208 208 0 1 0 48 256a208 208 0 1 0 416 0zM0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zm256-96a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg>
+      <span>MedCitas</span>
+    </div>
+    <button id="logout-btn" onclick="logout()" style="display:none;">
+      <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+    </button>
+</nav>
+
+<div class="container-app">
+    <h1 id="main-title">Tu Agenda Médica Personal</h1>
+
+    <div id="auth" class="card card-auth">
+      <div id="status" class="app-status"></div>
+      
+      <h2>Acceso de Usuarios</h2>
+      <div class="form-group">
+        <input type="email" id="login-email" required placeholder=" ">
+        <label for="login-email">Email</label>
+      </div>
+      <div class="form-group">
+        <input type="password" id="login-password" required placeholder=" ">
+        <label for="login-password">Contraseña</label>
+      </div>
+      <button onclick="login()" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> Iniciar Sesión</button>
+      
+      <div class="separator"><span>¿Nuevo aquí?</span></div>
+
+      <h3>Regístrate gratis</h3>
+      <div class="form-group">
+        <input type="text" id="reg-nombre" required placeholder=" ">
+        <label for="reg-nombre">Nombre Completo</label>
+      </div>
+      <div class="form-group">
+        <input type="email" id="reg-email" required placeholder=" ">
+        <label for="reg-email">Email</label>
+      </div>
+      <div class="form-group">
+        <input type="password" id="reg-password" required placeholder=" ">
+        <label for="reg-password">Contraseña</label>
+      </div>
+      <button onclick="registerUser()" class="btn btn-secondary"><i class="fas fa-user-plus"></i> Registrarme</button>
+    </div>
+
+    <div id="app" style="display:none" class="main-grid">
+      <div id="welcome-message" class="card-welcome">
+        <strong id="welcome"></strong>
+        <p>Gestiona tus citas de forma eficiente.</p>
+      </div>
+
+      <div id="status-app" class="app-status"></div>
+
+      <div id="formulario" class="card card-form">
+        <h2><i class="fas fa-plus-circle"></i> Nueva Cita</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <input type="text" id="tipo_intervencion" required placeholder=" ">
+            <label for="tipo_intervencion">Tipo de Intervención</label>
+          </div>
+          <div class="form-group-date">
+            <label for="fecha">Fecha de la Cita</label> <input type="date" id="fecha" required>
+          </div>
+          <button onclick="addCita()" class="btn btn-add"><i class="fas fa-calendar-plus"></i> Añadir Cita</button>
+        </div>
+      </div>
+
+      <div class="card card-list">
+        <h2><i class="fas fa-calendar-alt"></i> Tus Próximas Citas</h2>
+        <ul id="lista-citas"></ul>
+      </div>
+    </div>
+  </div>
+  
+  
+<div id="edit-modal" class="modal">
+    <div class="modal-content">
+      <h2><i class="fas fa-edit"></i> Editar Cita</h2>
+      <input type="hidden" id="edit-id">
+      
+      <div class="form-group">
+        <input type="text" id="edit-tipo-intervencion" required placeholder=" ">
+        <label for="edit-tipo-intervencion">Tipo de Intervención</label>
+      </div>
+      
+      <div class="form-group-date">
+        <label for="edit-fecha">Fecha de la Cita</label>
+        <input type="date" id="edit-fecha" required>
+      </div>
+      
+      <div class="modal-buttons">
+        <button onclick="guardarEdicion()" class="btn btn-primary"><i class="fas fa-save"></i> Guardar Cambios</button>
+        <button class="cancel-btn btn-secondary" onclick="cerrarModal('edit-modal')"><i class="fas fa-times-circle"></i> Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+<div id="confirm-modal" class="modal">
+    <div class="modal-content modal-small">
+      <h2><i class="fas fa-trash-alt"></i> Confirmar Eliminación</h2>
+      <p id="confirm-message">¿Estás seguro de que quieres eliminar esta cita? Esta acción no se puede deshacer.</p>
+      <input type="hidden" id="delete-id">
+      
+      <div class="modal-buttons modal-confirm-buttons">
+        <button class="delete-confirm-btn btn-danger" onclick="confirmarEliminacion()"><i class="fas fa-check"></i> Eliminar</button>
+        <button class="cancel-btn btn-secondary" onclick="cerrarModal('confirm-modal')"><i class="fas fa-times"></i> Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    const apiBase = 'http://localhost:5000';
+
+    function saveToken(token, nombre) {
+      localStorage.setItem('token', token);
+      localStorage.setItem('nombre', nombre);
+      document.getElementById('welcome').innerText = 'Hola, ' + nombre;
+      
+      document.getElementById('logout-btn').style.display = 'flex';
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('app').style.display = 'grid'; // Cambiado a grid
+      document.getElementById('main-title').style.display = 'none'; 
+    }
+
+    function clearToken() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('nombre');
+      
+      document.getElementById('logout-btn').style.display = 'none';
+      document.getElementById('auth').style.display = 'block';
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('main-title').style.display = 'block'; 
+      document.getElementById('lista-citas').innerHTML = '';
+      setStatus('', 'info', 'status-app');
+    }
+
+    function getToken() { return localStorage.getItem('token'); }
+
+    // Función de feedback mejorada
+    function setStatus(msg, type = 'info', targetId = 'status') {
+        const statusDiv = document.getElementById(targetId);
+        if (!statusDiv) return;
+
+        statusDiv.innerHTML = msg;
+        statusDiv.className = `app-status ${type}`; 
+        statusDiv.style.display = 'flex';
+
+        if (type === 'success' || type === 'warning') {
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+                statusDiv.innerHTML = '';
+            }, 5000); 
+        }
+    }
+
+
+    function registerUser() {
+      const nombre = document.getElementById('reg-nombre').value;
+      const email = document.getElementById('reg-email').value;
+      const password = document.getElementById('reg-password').value;
+      if (!nombre || !email || !password) {
+        setStatus('<i class="fas fa-exclamation-triangle"></i> Por favor, rellena todos los campos de registro.', 'warning');
+        return;
+      }
+      fetch(apiBase + '/register', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({nombre, email, password})
+      })
+      .then(res => res.json().then(body => ({status: res.status, body})))
+      .then(res => {
+        if (res.status === 201) setStatus('<i class="fas fa-check-circle"></i> Usuario registrado correctamente. Ahora inicia sesión.', 'success');
+        else setStatus(`<i class="fas fa-times-circle"></i> ${res.body.error || 'Error registrando usuario.'}`, 'error');
+      })
+      .catch(() => setStatus('<i class="fas fa-exclamation-circle"></i> Error de conexión con el servidor.', 'error'));
+    }
+
+    function login() {
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      if (!email || !password) {
+        setStatus('<i class="fas fa-exclamation-triangle"></i> Por favor, rellena todos los campos de login.', 'warning');
+        return;
+      }
+      fetch(apiBase + '/login', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({email, password})
+      })
+      .then(res => res.json().then(body => ({status: res.status, body})))
+      .then(res => {
+        if (res.status === 200 && res.body.token) {
+          saveToken(res.body.token, res.body.nombre || email);
+          setStatus('', 'info', 'status'); 
+          cargarCitas();
+        } else setStatus(`<i class="fas fa-times-circle"></i> ${res.body.error || 'Credenciales incorrectas.'}`, 'error');
+      })
+      .catch(() => setStatus('<i class="fas fa-exclamation-circle"></i> Error de conexión con el servidor.', 'error'));
+    }
+
+    function logout() {
+      clearToken();
+      setStatus('Has cerrado sesión.', 'info', 'status');
+    }
+
+    function authFetch(url, opts = {}) {
+      const token = getToken();
+      opts.headers = opts.headers || {};
+      opts.headers['Content-Type'] = opts.headers['Content-Type'] || 'application/json';
+      if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+      return fetch(url, opts);
+    }
+
+    function cargarCitas() {
+      const token = getToken();
+      if (!token) { setStatus('Inicia sesión para ver tus citas', 'warning', 'status-app'); return; }
+      
+      authFetch(apiBase + '/citas')
+        .then(res => {
+          if (res.status === 401) { 
+            logout(); 
+            setStatus('Tu sesión ha expirado o es inválida. Por favor, inicia sesión de nuevo.', 'error', 'status');
+            throw new Error('No autorizado'); 
+          }
+          return res.json();
+        })
+        .then(data => {
+          const lista = document.getElementById('lista-citas');
+          lista.innerHTML = '';
+          
+          if(!Array.isArray(data) || data.length === 0) lista.innerHTML = '<li class="empty-list"><i class="fas fa-info-circle"></i> No hay citas registradas. ¡Añade una ahora!</li>';
+          else {
+            data.forEach(cita => {
+              const li = document.createElement('li');
+              const fechaCorta = cita.fecha ? new Date(cita.fecha).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+              const rawFecha = cita.fecha ? cita.fecha.split('T')[0] : '';
+              
+              li.innerHTML = `
+                <div class="cita-info">
+                  <strong>${cita.tipo_intervencion}</strong>
+                  <span><i class="fas fa-calendar-day"></i> ${fechaCorta}</span>
+                </div>
+                <div class="cita-actions">
+                  <button class="edit-btn" onclick="abrirModalEdicion(${cita.id}, '${escapeQuotes(cita.tipo_intervencion)}', '${rawFecha}')" title="Editar cita"><i class="fas fa-pencil-alt"></i></button>
+                  <button class="delete-btn" onclick="abrirModalConfirmacion(${cita.id})" title="Eliminar cita"><i class="fas fa-trash-alt"></i></button>
+                </div>
+              `;
+              lista.appendChild(li);
+            });
+          }
+        })
+        .catch(error => { 
+          if (error.message !== 'No autorizado') { 
+            document.getElementById('lista-citas').innerHTML = '<li class="error-list"><i class="fas fa-exclamation-triangle"></i> Error cargando citas.</li>'; 
+            setStatus('Hubo un error al cargar tus citas.', 'error', 'status-app');
+          }
+        });
+    }
+
+    function addCita() {
+      const tipo_intervencion = document.getElementById('tipo_intervencion').value;
+      const fecha = document.getElementById('fecha').value;
+      if(!tipo_intervencion || !fecha) {
+        setStatus('Por favor, rellena todos los campos para añadir la cita.', 'warning', 'status-app');
+        return;
+      }
+      authFetch(apiBase + '/citas', {
+        method: 'POST',
+        body: JSON.stringify({tipo_intervencion, fecha})
+      }).then(res => {
+        if (res.status === 201) {
+          setStatus('Cita creada correctamente.', 'success', 'status-app');
+          cargarCitas();
+          document.getElementById('tipo_intervencion').value = '';
+          document.getElementById('fecha').value = '';
+        } else if (res.status === 401) {
+            logout();
+            setStatus('Tu sesión ha expirado. Por favor, inicia sesión de nuevo.', 'error', 'status');
+        } else {
+            res.json().then(b => setStatus(b.error || 'Error al añadir la cita. Verifica el formato de fecha (YYYY-MM-DD).', 'error', 'status-app'));
+        }
+      })
+      .catch(() => setStatus('Error de conexión al añadir cita.', 'error', 'status-app'));
+    }
+    
+    // =========================================================
+    // --- LÓGICA DE MODALES ---
+    // =========================================================
+    
+    function cerrarModal(id) {
+        document.getElementById(id).style.display = 'none';
+        document.body.classList.remove('modal-open');
+    }
+
+    function abrirModalEdicion(id, tipo, fecha) {
+        document.getElementById('edit-id').value = id;
+        document.getElementById('edit-tipo-intervencion').value = tipo;
+        document.getElementById('edit-fecha').value = fecha; 
+        document.getElementById('edit-modal').style.display = 'flex';
+        document.body.classList.add('modal-open'); 
+    }
+
+    function guardarEdicion() {
+        const id = document.getElementById('edit-id').value;
+        const tipo_intervencion = document.getElementById('edit-tipo-intervencion').value;
+        const fecha = document.getElementById('edit-fecha').value;
+
+        if (!tipo_intervencion || !fecha) {
+            setStatus('El tipo de intervención y la fecha no pueden estar vacíos en la edición.', 'warning', 'status-app');
+            return;
+        }
+
+        authFetch(apiBase + '/citas/' + id, {
+            method: 'PUT',
+            body: JSON.stringify({
+                tipo_intervencion: tipo_intervencion, 
+                fecha: fecha
+            })
+        }).then(res => {
+            if (res.status === 200) {
+                setStatus('Cita actualizada correctamente.', 'success', 'status-app');
+                cerrarModal('edit-modal');
+                cargarCitas();
+            } else if (res.status === 401) {
+                logout();
+                setStatus('Tu sesión ha expirado. Por favor, inicia sesión de nuevo.', 'error', 'status');
+            } else {
+                res.json().then(b => setStatus(b.error || 'Error actualizando la cita. Verifica el formato de fecha.', 'error', 'status-app'));
+            }
+        })
+        .catch(() => setStatus('Error de conexión al guardar la edición de la cita.', 'error', 'status-app'));
+    }
+
+    let citaIdToDelete = null; 
+
+    function abrirModalConfirmacion(id) {
+        citaIdToDelete = id;
+        document.getElementById('delete-id').value = id;
+        document.getElementById('confirm-modal').style.display = 'flex';
+        document.body.classList.add('modal-open'); 
+    }
+
+    function confirmarEliminacion() {
+        const id = citaIdToDelete;
+        if (!id) return;
+
+        authFetch(apiBase + '/citas/' + id, {
+            method: 'DELETE'
+        }).then(res => {
+            if (res.status === 200) {
+                setStatus('Cita eliminada correctamente.', 'success', 'status-app');
+                cargarCitas();
+            } else if (res.status === 401) {
+                logout();
+                setStatus('Tu sesión ha expirado. Por favor, inicia sesión de nuevo.', 'error', 'status');
+            } else {
+                res.json().then(b => setStatus(b.error || 'Error eliminando la cita.', 'error', 'status-app'));
+            }
+        })
+        .catch(() => setStatus('Error de conexión al eliminar cita.', 'error', 'status-app'))
+        .finally(() => {
+            cerrarModal('confirm-modal');
+            citaIdToDelete = null;
+        });
+    }
+
+    function escapeQuotes(s) {
+      if (!s) return '';
+      return s.replace(/'/g, "\\'").replace(/"/g, '\\"');
+    }
+
+    // Inicialización al cargar la página
+    window.onload = () => {
+      const nombre = localStorage.getItem('nombre');
+      const token = getToken();
+      if (token) {
+        saveToken(token, nombre); 
+        cargarCitas();
+      } else {
+        clearToken();
+      }
+
+      window.onclick = function(event) {
+        const editModal = document.getElementById('edit-modal');
+        const confirmModal = document.getElementById('confirm-modal');
+        
+        if (event.target == editModal) {
+          cerrarModal('edit-modal');
+        }
+        if (event.target == confirmModal) {
+          cerrarModal('confirm-modal');
+        }
+      }
+    }
+  </script>
+</body>
+</html>
